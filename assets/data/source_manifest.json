@@ -1,6 +1,9 @@
 {
-  "version": 15,
+  "version": 16,
   "sources": [
+    "https://sjtu.qxeylvrkf.cc",
+    "https://thu.qxeylvrkf.cc",
+    "https://wmqdvg.qxeylvrkf.cc",
     "https://d2f1636icqru0f.cloudfront.net",
     "https://lqjk6.qxeylvrkf.cc",
     "https://zju.qxeylvrkf.cc",
@@ -21,10 +24,7 @@
     "https://fnmb.qxeylvrkf.cc",
     "https://zju.xxslfswu.cc",
     "https://a223.qxeylvrkf.cc",
-    "https://d2prlw64zv3q3a.cloudfront.net",
-    "https://fdu.qxeylvrkf.cc",
-    "https://nju.qxeylvrkf.cc",
-    "https://pku.qxeylvrkf.cc"
+    "https://d2prlw64zv3q3a.cloudfront.net"
   ],
-  "updated_at": "2026-11-28T16:57:13+00:00"
+  "updated_at": "2026-11-29T01:22:53+00:00"
 }
