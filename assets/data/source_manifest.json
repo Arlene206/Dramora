@@ -1,6 +1,8 @@
 {
-  "version": 17,
+  "version": 18,
   "sources": [
+    "https://d2prlw64zv3q3a.cloudfront.net",
+    "https://qbgeni.qxeylvrkf.cc",
     "https://fdu.qxeylvrkf.cc",
     "https://nju.qxeylvrkf.cc",
     "https://pku.qxeylvrkf.cc",
@@ -22,9 +24,7 @@
     "https://pku.hvgbwwrxd.cc",
     "https://sjtu.hvgbwwrxd.cc",
     "https://thu.hvgbwwrxd.cc",
-    "https://zju.hvgbwwrxd.cc",
-    "https://11782.qxeylvrkf.cc",
-    "https://dc650.xxslfswu.cc"
+    "https://zju.hvgbwwrxd.cc"
   ],
-  "updated_at": "2026-11-29T13:30:18+00:00"
+  "updated_at": "2026-11-29T22:43:27+00:00"
 }
