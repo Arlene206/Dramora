@@ -36,8 +36,10 @@ export async function getVideos(options:{page?:number;size?:number;sort?:string;
  const p=new URLSearchParams({page:String(options.page||1),size:String(options.size||24)});if(options.sort)p.set("sort",options.sort);
  return normalizePage(await requestData("/api/videos?"+p.toString(),{signal:options.signal}),normalizeVideoCard);
 }
-export async function getCategoryVideos(route:string,signal?:AbortSignal):Promise<PageResult<VideoCard>>{
- const data=await requestData("/api/videos/category/"+encodeURIComponent(route)+"?page=1&size=36",{signal});
+export async function getCategoryVideos(route:string,options:{page?:number;size?:number;sort?:string;signal?:AbortSignal}={}):Promise<PageResult<VideoCard>>{
+ const params=new URLSearchParams({page:String(options.page||1),size:String(options.size||36)});
+ if(options.sort)params.set("sort",options.sort);
+ const data=await requestData("/api/videos/category/"+encodeURIComponent(route)+"?"+params.toString(),{signal:options.signal});
  return normalizePage(data,normalizeVideoCard);
 }
 export async function getRanks(kind:"hot"|"recommend"|"potential",signal?:AbortSignal):Promise<RankItem[]>{
