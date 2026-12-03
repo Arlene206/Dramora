@@ -15,7 +15,7 @@ export default function DiscoverPage(){
 
   const categories=useQuery({queryKey:["categories"],queryFn:({signal})=>getVideoCategories(signal)});
   const videos=useQuery({
-    queryKey:["videos",category?"category:"+category:sort,page],
+    queryKey:["videos",category?"category:"+category:"feed",sort,page],
     queryFn:({signal})=>category
       ?getCategoryVideos(category,{page,size:36,sort,signal})
       :getVideos({page,size:36,sort,signal})
