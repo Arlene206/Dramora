@@ -349,6 +349,176 @@ class _RootShellState extends State<RootShell>
     );
   }
 
+  Widget _desktopWebShell(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final sidebarColor = theme.colorScheme.surface;
+    final dividerColor = theme.colorScheme.outlineVariant.withValues(
+      alpha: dark ? 0.42 : 0.72,
+    );
+
+    return Scaffold(
+      body: Row(
+        children: [
+          SizedBox(
+            width: 244,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: sidebarColor,
+                border: Border(right: BorderSide(color: dividerColor)),
+              ),
+              child: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 22, 18, 28),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: HgColors.orange,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 29,
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '果幕',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.6,
+                                ),
+                              ),
+                              Text(
+                                'DRAMORA · WEB',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.42,
+                                  ),
+                                  letterSpacing: 1.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                      child: Text(
+                        '浏览',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.42,
+                          ),
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                    ...List.generate(_items.length, (itemIndex) {
+                      final item = _items[itemIndex];
+                      final selected = itemIndex == _index;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 3,
+                        ),
+                        child: Material(
+                          color: selected
+                              ? HgColors.orange.withValues(
+                                  alpha: dark ? 0.16 : 0.10,
+                                )
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(13),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(13),
+                            onTap: () => _select(itemIndex),
+                            child: SizedBox(
+                              height: 48,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      selected ? item.$2 : item.$1,
+                                      size: 21,
+                                      color: selected
+                                          ? HgColors.orange
+                                          : theme.colorScheme.onSurface
+                                                .withValues(alpha: 0.58),
+                                    ),
+                                    const SizedBox(width: 13),
+                                    Expanded(
+                                      child: Text(
+                                        item.$3,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: selected
+                                              ? FontWeight.w800
+                                              : FontWeight.w600,
+                                          color: selected
+                                              ? theme.colorScheme.onSurface
+                                              : theme.colorScheme.onSurface
+                                                    .withValues(alpha: 0.72),
+                                        ),
+                                      ),
+                                    ),
+                                    if (selected)
+                                      const Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: HgColors.orange,
+                                        size: 19,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 16, 22, 20),
+                      child: Text(
+                        '果幕 · 为大屏而看',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.38,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ColoredBox(
+              color: theme.scaffoldBackgroundColor,
+              child: _body(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final source = context.watch<SourceController>();
@@ -373,30 +543,12 @@ class _RootShellState extends State<RootShell>
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 700;
-          if (!wide) return _appShell();
-          final dark = Theme.of(context).brightness == Brightness.dark;
-          return ColoredBox(
-            color: dark ? const Color(0xFF050505) : const Color(0xFFE9E9EB),
-            child: Center(
-              child: Container(
-                width: 560,
-                height: constraints.maxHeight - 32,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x26000000),
-                      blurRadius: 40,
-                      offset: Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: _appShell(),
-              ),
-            ),
-          );
+          // Desktop Web gets a real wide-screen shell. The native app keeps
+          // its compact navigation on phones and tablets.
+          if (kIsWeb && constraints.maxWidth >= 900) {
+            return _desktopWebShell(context);
+          }
+          return _appShell();
         },
       ),
     );
