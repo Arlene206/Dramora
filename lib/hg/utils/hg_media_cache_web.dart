@@ -1,5 +1,7 @@
 import 'dart:js_interop';
 
+import '../api/hg_web_proxy.dart';
+
 @JS('guomuMediaCache.prefetchHls')
 external JSPromise<JSAny?> _prefetchHls(JSString url, JSNumber segments);
 
@@ -13,7 +15,7 @@ abstract final class HgMediaCache {
   static Future<void> prefetchHls(String url, {int segments = 8}) async {
     if (url.isEmpty) return;
     try {
-      await _prefetchHls(url.toJS, segments.toJS).toDart;
+      await _prefetchHls(hgWebProxyUrl(url).toJS, segments.toJS).toDart;
     } catch (_) {
       // 媒体预缓存失败不影响正常播放。
     }
