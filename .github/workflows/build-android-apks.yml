@@ -1,0 +1,132 @@
+name: Build Android APK variants
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dramora-android-apks
+  cancel-in-progress: false
+
+env:
+  HG_API_BASE: https://thu.oicawahgq.cc
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.35.1
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Validate project
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build universal and per-ABI APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | cut -d+ -f1)"
+          mkdir -p release-assets
+
+          # A single universal APK works on ARM and x86/x86_64 Android devices.
+          flutter build apk --release \
+            --dart-define="HG_API_BASE=$HG_API_BASE"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "release-assets/Dramora-${VERSION}-universal.apk"
+
+          # Build smaller APKs for the emulator and common Android device ABIs.
+          flutter build apk --release --split-per-abi \
+            --dart-define="HG_API_BASE=$HG_API_BASE"
+          for ABI in armeabi-v7a arm64-v8a x86_64; do
+            SOURCE="build/app/outputs/flutter-apk/app-${ABI}-release.apk"
+            test -s "$SOURCE"
+            cp "$SOURCE" "release-assets/Dramora-${VERSION}-${ABI}.apk"
+          done
+
+          ls -lh release-assets/
+
+      - name: Verify APK signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -n "$APKSIGNER"
+          for APK in release-assets/*.apk; do
+            "$APKSIGNER" verify "$APK"
+            echo "Verified: $APK"
+          done
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dramora-android-apks
+          path: release-assets/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build-android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: dramora-android-apks
+          path: release-assets
+
+      - name: Publish emulator release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | cut -d+ -f1)"
+          TAG="v${VERSION}-android"
+          TITLE="果幕 ${VERSION} · Android 多架构安装包"
+          cat > release-notes.md <<EOF
+          ## Android 多架构安装包
+
+          - `Dramora-${VERSION}-x86_64.apk`：优先用于 Intel/AMD 电脑上的 x86_64 Android 模拟器。
+          - `Dramora-${VERSION}-arm64-v8a.apk`：用于 ARM64 模拟器和 Android 设备。
+          - `Dramora-${VERSION}-armeabi-v7a.apk`：用于 32 位 ARM Android 设备。
+          - `Dramora-${VERSION}-universal.apk`：通用包，体积较大，兼容多种 ABI。
+
+          此 fork 的无签名密钥构建使用临时 Android debug 签名，仅用于个人测试安装。后续构建可能需要先卸载旧版再安装新版。
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes-file release-notes.md --prerelease
+            gh release upload "$TAG" release-assets/*.apk --clobber
+          else
+            gh release create "$TAG" release-assets/*.apk \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --prerelease
+          fi
