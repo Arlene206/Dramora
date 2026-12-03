@@ -16,6 +16,7 @@ export function setSessionToken(token:string|null):void{if(token&&token.trim())w
 export function getSessionToken():string|null{return window.localStorage.getItem(TOKEN_KEY);}
 export function requiresQueryToken(path:string):boolean{return path.startsWith("/api/account/")||path.startsWith("/api/users/me/")||/^\/api\/videos\/\d+\/(like|collect)(?:\?|$)/.test(path)||/^\/api\/posts\/\d+\/(like|collect)(?:\?|$)/.test(path)||/^\/api\/posts\/\d+\/comments\/\d+\/like(?:\?|$)/.test(path)||/^\/api\/videos\/\d+\/comments\/\d+\/like(?:\?|$)/.test(path)||/^\/api\/users\/\d+\/follow(?:\?|$)/.test(path);}
 export function proxyUrl(target:string,enabled=USE_PROXY):string{return enabled?"/__proxy?url="+encodeURIComponent(target):target;}
+export function retryMediaUrl(value:string,attempt:number):string{if(attempt<=0||!value.startsWith("/__proxy?"))return value;return value+"&_retry="+attempt;}
 const IMAGE_ORIGIN="https://pic.qnlycc.cn";
 export function mediaUrl(value:string,enabled=USE_PROXY):string{
  const input=value.trim();if(!input||input.startsWith("data:")||input.startsWith("blob:"))return input;
@@ -44,7 +45,7 @@ export async function getVideos(options:{page?:number;size?:number;sort?:string;
  const p=new URLSearchParams({page:String(options.page||1),size:String(options.size||24)});if(options.sort)p.set("sort",options.sort);
  return normalizePage(await requestData("/api/videos?"+p.toString(),{signal:options.signal}),normalizeVideoCard);
 }
-export async function getCategoryVideos(route:string,options:{page?:number;size?:number;sort?:string;signal?:AbortSignal}={}):Promise<PageResult<VideoCard>>{
+export async function getCategoryVideos(route:string,options:{page?:number;size?:number;sort?:string;signal?:AbortSignal}={}={}):Promise<PageResult<VideoCard>>{
  const params=new URLSearchParams({page:String(options.page||1),size:String(options.size||36)});
  if(options.sort)params.set("sort",options.sort);
  const data=await requestData("/api/videos/category/"+encodeURIComponent(route)+"?"+params.toString(),{signal:options.signal});
@@ -63,10 +64,7 @@ export async function searchVideos(keyword:string,page=1,signal?:AbortSignal):Pr
 export async function getVideo(id:number,signal?:AbortSignal):Promise<VideoDetail>{
  const raw=asRecord(await requestData("/api/videos/"+id,{signal}));return normalizeVideoDetail(raw.video??raw);
 }
-export async function getPlayback(id:number,ep:number):Promise<PlaybackInfo>{
- // Tickets expire quickly; never cache them or append account tokens to playback.
- return normalizePlayback(await requestData("/api/videos/"+id+"/episodes/"+ep+"/playback",{method:"POST",body:{}}),id,ep);
-}
+export async function getPlayback(id:number,ep:number):Promise<PlaybackInfo>{return normalizePlayback(await requestData("/api/videos/"+id+"/episodes/"+ep+"/playback",{method:"POST",body:{}}),id,ep);}
 export async function getVideoCategories(signal?:AbortSignal):Promise<VideoCategory[]>{
  const data=asRecord(await requestData("/api/site/categories/video",{signal}));
  return Array.isArray(data.items)?data.items.map(item=>{const raw=asRecord(item);return {id:asNumber(raw.id),name:asText(raw.name),route:asText(raw.route),intro:asText(raw.intro??raw.description)};}).filter(item=>item.route):[];

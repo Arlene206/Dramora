@@ -2,16 +2,17 @@ import {useQuery} from "@tanstack/react-query";
 import {ArrowLeft,Bookmark,Play,Star} from "lucide-react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {getVideo,mediaUrl} from "../api/client";
-import {recordDiagnostic,rememberFailedMediaUrl,sanitizeDiagnosticUrl} from "../diagnostics/store";
+import {useImageRetry} from "../components/useImageRetry";
 export default function VideoDetailPage(){
  const {id=""}=useParams(),videoId=Number(id),navigate=useNavigate();
  const query=useQuery({queryKey:["video",videoId],queryFn:({signal})=>getVideo(videoId,signal),enabled:Number.isInteger(videoId)&&videoId>0});
- const video=query.data,first=video?.episodes[0]?.number||1;
+ const video=query.data,cover=mediaUrl(video?.cover||""),coverImage=useImageRetry(cover,"详情封面",{videoId});
+ const first=video?.episodes[0]?.number||1;
  if(query.isLoading)return <div className="detail-loading"><div className="detail-skeleton"/><div className="detail-skeleton-copy"/></div>;
  if(query.isError||!video)return <div className="detail-error"><p>{query.error?.message||"作品不存在或暂时无法访问"}</p><Link to="/discover" className="button button-primary">返回发现</Link></div>;
  return <div className="detail-page"><button className="back-link" type="button" onClick={()=>navigate(-1)}><ArrowLeft size={17}/> 返回</button>
-  <section className="detail-hero"><div className="detail-backdrop" style={{backgroundImage:"linear-gradient(90deg,var(--page-bg) 0%,rgba(11,13,17,.88) 37%,rgba(11,13,17,.48) 100%),url("+JSON.stringify(mediaUrl(video.cover))+")"}}/>
-   <div className="detail-poster"><img src={mediaUrl(video.cover)} alt={video.title} onError={event=>{const url=mediaUrl(video.cover);rememberFailedMediaUrl(url);recordDiagnostic("error","IMAGE","详情封面加载失败",{videoId:video.id,url:sanitizeDiagnosticUrl(url)});event.currentTarget.style.display="none";}}/></div><div className="detail-copy">
+  <section className="detail-hero"><div className="detail-backdrop" style={!coverImage.failed?{backgroundImage:"linear-gradient(90deg,var(--page-bg) 0%,rgba(11,13,17,.88) 37%,rgba(11,13,17,.48) 100%),url("+JSON.stringify(coverImage.src)+")"}:undefined}/>
+   <div className="detail-poster">{cover&&!coverImage.failed?<img src={coverImage.src} alt={video.title} onError={coverImage.onError}/>:<div className="poster-placeholder detail-poster-placeholder"><Play size={26}/><span>封面暂不可用</span></div>}</div><div className="detail-copy">
     <div className="detail-kicker"><span>DRAMORA ORIGINALS</span>{video.isFinished?"已完结":"连载中"}</div><h1>{video.title}</h1>
     <div className="detail-stats">{video.score>0&&<span><Star size={15} fill="currentColor"/> {video.score.toFixed(1)}</span>}<span>{video.totalEpisodes||video.episodeCount||video.episodes.length} 集</span>{video.isOriginal&&<span>原创作品</span>}</div>
     <p className="detail-description">{video.description||"暂无作品简介。"}</p><div className="detail-tags">{video.tags.map(tag=><span key={tag}>{tag}</span>)}</div>
