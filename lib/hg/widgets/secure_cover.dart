@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../api/hg_api.dart';
+import '../api/hg_web_proxy.dart';
 import '../models/hg_models.dart';
 import '../theme/hg_theme.dart';
 import 'hg_local_cover_stub.dart' if (dart.library.io) 'hg_local_cover_io.dart';
@@ -89,7 +90,7 @@ class HgCoverRepository {
         final candidate = candidates[attempt % candidates.length];
         try {
           final response = await _dio.get<List<int>>(
-            candidate,
+            hgWebProxyUrl(candidate),
             options: Options(
               validateStatus: (status) =>
                   status != null && status >= 200 && status < 300,
