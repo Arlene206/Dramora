@@ -1,13 +1,19 @@
+import '../api/hg_web_proxy.dart';
+
 const String kHgImageOrigin = 'https://pic.qnlycc.cn';
 
 String resolveHgMediaUrl(String value) {
   final clean = value.trim();
   if (clean.isEmpty) return '';
-  if (clean.startsWith('//')) return 'https:$clean';
+  if (clean.startsWith('//')) return hgWebProxyUrl('https:$clean');
   final lower = clean.toLowerCase();
-  if (lower.startsWith('http://') || lower.startsWith('https://')) return clean;
-  if (clean.startsWith('/')) return '$kHgImageOrigin$clean';
-  return '$kHgImageOrigin/$clean';
+  if (lower.startsWith('http://') || lower.startsWith('https://')) {
+    return hgWebProxyUrl(clean);
+  }
+  final resolved = clean.startsWith('/')
+      ? '$kHgImageOrigin$clean'
+      : '$kHgImageOrigin/$clean';
+  return hgWebProxyUrl(resolved);
 }
 
 class HgAuthor {

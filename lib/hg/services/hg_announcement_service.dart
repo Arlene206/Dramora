@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/hg_announcement.dart';
+import '../api/hg_web_proxy.dart';
 
 typedef HgAnnouncementFetcher = Future<String?> Function(String url);
 
@@ -290,7 +291,7 @@ class HgAnnouncementController extends ChangeNotifier {
       ),
     );
     final response = await dio.get<String>(
-      url,
+      hgWebProxyUrl(url),
       options: Options(
         responseType: ResponseType.plain,
         headers: {

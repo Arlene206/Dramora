@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'hg_persistent_cache.dart';
 import 'hg_source_pool.dart';
+import 'hg_web_proxy.dart';
 
 import '../models/hg_models.dart';
 
@@ -273,7 +274,7 @@ class HgApi {
       // real public home route so a browser-visible source is not marked
       // offline just because /api/edge/request returns HTTP 503.
       final response = await dio.get<String>(
-        '$normalized/api/home',
+        hgWebProxyUrl('$normalized/api/home'),
         options: Options(
           responseType: ResponseType.plain,
           validateStatus: (_) => true,
@@ -1209,7 +1210,7 @@ class HgApi {
     Future<void> addPayload(String base, String path) async {
       try {
         final response = await dio.get<String>(
-          '$base$path',
+          hgWebProxyUrl('$base$path'),
           options: Options(responseType: ResponseType.plain),
         );
         final body = response.data ?? '';
@@ -1247,7 +1248,7 @@ class HgApi {
     ]) {
       try {
         final response = await dio.get<String>(
-          manifestUrl,
+          hgWebProxyUrl(manifestUrl),
           options: Options(
             responseType: ResponseType.plain,
             headers: {
@@ -1467,7 +1468,7 @@ class HgApi {
     for (var attempt = 0; attempt < attempts; attempt++) {
       try {
         final response = await _dio.request<dynamic>(
-          '$normalized$path',
+          hgWebProxyUrl('$normalized$path'),
           data: body,
           options: Options(
             method: method,

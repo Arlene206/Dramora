@@ -5,6 +5,8 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import '../api/hg_web_proxy.dart';
+
 @JS('Hls')
 extension type _Hls._(JSObject _) implements JSObject {
   external factory _Hls();
@@ -191,19 +193,20 @@ class HgVideoController extends ChangeNotifier {
       }),
     );
 
-    final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
+    final playbackUrl = hgWebProxyUrl(url);
+    final path = Uri.tryParse(playbackUrl)?.path.toLowerCase() ?? '';
     final nativeMedia =
-        url.startsWith('blob:') ||
-        url.startsWith('data:video/') ||
+        playbackUrl.startsWith('blob:') ||
+        playbackUrl.startsWith('data:video/') ||
         ['.mp4', '.m4v', '.webm', '.mov'].any(path.endsWith);
     if (nativeMedia) {
-      video.src = url;
+      video.src = playbackUrl;
     } else if (_Hls.isSupported()) {
       _hls = _Hls()
-        ..loadSource(url)
+        ..loadSource(playbackUrl)
         ..attachMedia(video);
     } else if (video.canPlayType('application/vnd.apple.mpegurl') != '') {
-      video.src = url;
+      video.src = playbackUrl;
     }
   }
 

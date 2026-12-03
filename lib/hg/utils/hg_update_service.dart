@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../app_metadata.dart';
+import '../api/hg_web_proxy.dart';
 
 class HgReleaseAsset {
   const HgReleaseAsset({
@@ -121,7 +122,7 @@ abstract final class HgUpdateService {
       ),
     );
     try {
-      final response = await dio.get<dynamic>(releasesApi);
+      final response = await dio.get<dynamic>(hgWebProxyUrl(releasesApi));
       final data = response.data;
       if (data is! Map) throw const HgUpdateException('更新接口返回异常');
       final release = HgReleaseUpdate.fromJson(Map<String, dynamic>.from(data));
