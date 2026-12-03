@@ -16,6 +16,11 @@ String hgWebProxyUrl(String value) {
       target.userInfo.isNotEmpty) {
     return value;
   }
+  // Model mappers may already have converted an image/media URL into this
+  // same-origin endpoint. Preserve it instead of wrapping it a second time.
+  if (target.origin == Uri.base.origin && target.path == '/__proxy') {
+    return value;
+  }
   return Uri.base
       .resolve('/__proxy')
       .replace(queryParameters: {'url': target.toString()})
