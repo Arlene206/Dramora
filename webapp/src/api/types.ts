@@ -36,9 +36,13 @@ export function normalizeHomeData(value:unknown):HomeData{
  featured:videos(raw.featured),latest:videos(raw.latest),categoryRails:rails.map(item=>{const r=asRecord(item);return {id:asNumber(r.cate_id??r.id),name:asText(r.name,"精选分类"),videos:videos(r.videos)};}).filter(r=>r.videos.length>0)};
 }
 export function normalizePage<T>(value:unknown,map:(item:unknown)=>T):PageResult<T>{
- const raw=asRecord(value),list=Array.isArray(raw.items)?raw.items:Array.isArray(raw.videos)?raw.videos:[];
- const page=asNumber(raw.page,1),size=asNumber(raw.size,list.length||20),total=asNumber(raw.total,list.length);
- return {items:list.map(map),page,pages:size>0?Math.max(1,Math.ceil(total/size)):1,total};
+ const raw=asRecord(value),pagination=asRecord(raw.pagination);
+ const list=Array.isArray(raw.items)?raw.items:Array.isArray(raw.videos)?raw.videos:[];
+ const page=asNumber(pagination.page??raw.page,1);
+ const size=asNumber(pagination.size??raw.size,list.length||20);
+ const total=asNumber(pagination.total??raw.total,list.length);
+ const pages=asNumber(pagination.pages,size>0?Math.max(1,Math.ceil(total/size)):1);
+ return {items:list.map(map),page,pages,total};
 }
 export function normalizePlayback(value:unknown,id:number,ep:number):PlaybackInfo{
  const raw=asRecord(value),streams=asRecord(raw.streams);
