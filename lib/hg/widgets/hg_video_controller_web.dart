@@ -194,7 +194,9 @@ class HgVideoController extends ChangeNotifier {
     );
 
     final playbackUrl = hgWebProxyUrl(url);
-    final path = Uri.tryParse(playbackUrl)?.path.toLowerCase() ?? '';
+    // Keep media type detection based on the upstream path because proxy URLs
+    // use the shared /__proxy endpoint for every resource.
+    final path = Uri.tryParse(url)?.path.toLowerCase() ?? '';
     final nativeMedia =
         playbackUrl.startsWith('blob:') ||
         playbackUrl.startsWith('data:video/') ||
