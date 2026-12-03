@@ -5,6 +5,7 @@ import {ArrowLeft,Maximize,SkipForward} from "lucide-react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {getPlayback,getVideo,mediaUrl} from "../api/client";
 import {recordDiagnostic,sanitizeDiagnosticUrl} from "../diagnostics/store";
+import {chooseHlsEngine} from "../player/runtime";
 function isHlsSource(value:string):boolean{try{return new URL(value,window.location.href).pathname.toLowerCase().endsWith(".m3u8");}catch{return /\.m3u8(?:$|[?#])/i.test(value);}}
 function videoErrorText(code:number):string{return ({1:"播放已中止",2:"网络错误，媒体下载失败",3:"视频解码失败",4:"视频格式或来源不受支持"} as Record<number,string>)[code]||"未知媒体错误";}
 export default function PlayerPage(){
@@ -15,18 +16,22 @@ export default function PlayerPage(){
  const detail=detailQuery.data,playback=playbackQuery.data,episodes=detail?.episodes||[],next=episodes.find(item=>item.number>epNumber);
  useEffect(()=>{
   const element=videoRef.current;if(!element||!playback?.videoUrl)return;
-  const source=mediaUrl(playback.videoUrl),hlsSource=isHlsSource(playback.videoUrl);setPlayerError("");
-  recordDiagnostic("info","PLAYER","开始初始化媒体播放",{videoId,episode:epNumber,kind:hlsSource?"HLS":"DIRECT",url:sanitizeDiagnosticUrl(source),hlsSupported:Hls.isSupported(),nativeHls:element.canPlayType("application/vnd.apple.mpegurl")});
+  const source=mediaUrl(playback.videoUrl),hlsSource=isHlsSource(playback.videoUrl);
+  const hlsSupported=Hls.isSupported(),nativeHls=element.canPlayType("application/vnd.apple.mpegurl");
+  const hlsEngine=chooseHlsEngine(hlsSupported,nativeHls);setPlayerError("");
+  recordDiagnostic("info","PLAYER","开始初始化媒体播放",{videoId,episode:epNumber,kind:hlsSource?"HLS":"DIRECT",url:sanitizeDiagnosticUrl(source),hlsSupported,nativeHls,hlsEngine});
   let hls:Hls|undefined;
-  if(hlsSource&&element.canPlayType("application/vnd.apple.mpegurl")){element.src=source;element.load();void element.play().catch(error=>recordDiagnostic("warn","PLAYER","浏览器阻止自动播放",{error:error instanceof Error?error.message:String(error)}));}
-  else if(hlsSource&&Hls.isSupported()){
+  // Chromium-based browsers may return "maybe" from canPlayType without
+  // actually decoding HLS. Prefer hls.js whenever MediaSource is supported.
+  if(hlsSource&&hlsEngine==="hls.js"){
    hls=new Hls({enableWorker:true,lowLatencyMode:false,maxBufferLength:30,backBufferLength:20});hls.loadSource(source);hls.attachMedia(element);
    hls.on(Hls.Events.MANIFEST_PARSED,(_event,data)=>{recordDiagnostic("info","HLS","播放清单解析成功",{levels:data.levels?.length||0,codecs:data.levels?.map(level=>level.codecSet).filter(Boolean).slice(0,5)});void element.play().catch(error=>recordDiagnostic("warn","PLAYER","浏览器阻止自动播放",{error:error instanceof Error?error.message:String(error)}));});
    hls.on(Hls.Events.ERROR,(_event,data)=>{recordDiagnostic(data.fatal?"error":"warn","HLS","HLS.js "+data.type+" / "+data.details,{fatal:data.fatal,responseCode:data.response?.code||0,url:sanitizeDiagnosticUrl(data.url||data.frag?.url||source),reason:data.reason||""});if(data.fatal){setPlayerError("HLS 播放失败："+data.details+"（"+(data.response?.code?"HTTP "+data.response.code:data.type)+"）。请打开右下角 DEBUG 复制诊断信息。");hls?.destroy();}});
-  }else if(!hlsSource){
+  }else if(hlsSource&&hlsEngine==="native"){element.src=source;element.load();void element.play().catch(error=>recordDiagnostic("warn","PLAYER","浏览器阻止自动播放",{error:error instanceof Error?error.message:String(error)}));}
+  else if(!hlsSource){
    // Direct MP4/WebM sources use the browser's media element, never hls.js.
    element.src=source;element.load();void element.play().catch(error=>recordDiagnostic("warn","PLAYER","浏览器阻止自动播放",{error:error instanceof Error?error.message:String(error)}));
-  }else{setPlayerError("当前浏览器不支持 HLS 播放。请打开右下角 DEBUG 复制诊断信息。");recordDiagnostic("error","PLAYER","浏览器不支持 HLS 且没有原生 HLS 解码器",{url:sanitizeDiagnosticUrl(source)});}
+  }else{setPlayerError("当前浏览器不支持 HLS 播放。请打开右下角 DEBUG 复制诊断信息。");recordDiagnostic("error","PLAYER","浏览器不支持 HLS 且没有原生 HLS 解码器",{url:sanitizeDiagnosticUrl(source),nativeHls,hlsSupported});}
   return ()=>{hls?.destroy();element.pause();element.removeAttribute("src");element.load();};
  },[playback?.videoUrl,videoId,epNumber]);
  useEffect(()=>{function onKeyDown(event:KeyboardEvent){const element=videoRef.current;if(!element||event.target instanceof HTMLInputElement||event.target instanceof HTMLTextAreaElement)return;if(event.code==="Space"){event.preventDefault();if(element.paused)void element.play();else element.pause();}else if(event.code==="ArrowRight")element.currentTime=Math.min(element.duration||Infinity,element.currentTime+10);else if(event.code==="ArrowLeft")element.currentTime=Math.max(0,element.currentTime-10);else if(event.key.toLowerCase()==="m")element.muted=!element.muted;else if(event.key.toLowerCase()==="f"){if(!document.fullscreenElement)void element.parentElement?.requestFullscreen();else void document.exitFullscreen();}}window.addEventListener("keydown",onKeyDown);return ()=>window.removeEventListener("keydown",onKeyDown);},[]);
