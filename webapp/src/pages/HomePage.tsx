@@ -1,4 +1,6 @@
+import {useEffect} from "react";
 import {useQuery} from "@tanstack/react-query";
+import {recordDiagnostic,rememberFailedMediaUrl,sanitizeDiagnosticUrl} from "../diagnostics/store";
 import {ArrowRight,Play,Sparkles} from "lucide-react";
 import {Link} from "react-router-dom";
 import {getHome,getVideos,mediaUrl} from "../api/client";
@@ -12,6 +14,7 @@ export default function HomePage(){
  const title=banner?.title||hero?.title||"把今晚的好故事，留给自己",image=banner?.image||hero?.cover||"";
  const description=banner?.description||hero?.description||"从热播短剧到新鲜上架，发现下一部让你停不下来的作品。";
  const heroId=banner?.videoId||hero?.id,score=banner?.score||hero?.score||0;
+ useEffect(()=>{if(!image)return;const probe=new Image();probe.onload=()=>recordDiagnostic("info","IMAGE","首页主视觉加载成功",{url:sanitizeDiagnosticUrl(mediaUrl(image))});probe.onerror=()=>{const url=mediaUrl(image);rememberFailedMediaUrl(url);recordDiagnostic("error","IMAGE","首页主视觉加载失败",{url:sanitizeDiagnosticUrl(url)});};probe.src=mediaUrl(image);return ()=>{probe.onload=null;probe.onerror=null;};},[image]);
  return <div className="home-page"><section className="hero-feature" style={image?{backgroundImage:"linear-gradient(90deg,rgba(8,10,14,.97) 0%,rgba(8,10,14,.83) 36%,rgba(8,10,14,.22) 75%),linear-gradient(0deg,rgba(8,10,14,.72),transparent 55%),url("+JSON.stringify(mediaUrl(image))+")"}:undefined}>
   <div className="hero-orbit"/><div className="hero-content"><div className="hero-kicker"><Sparkles size={15}/> 今晚值得看 <span>FEATURED STORY</span></div>
    <h1>{q.isLoading?"正在发现好故事…":title}</h1><p>{description}</p><div className="hero-tags">{(banner?.tags||hero?.tags||["热播推荐","短剧精选"]).slice(0,4).map(tag=><span key={tag}>{tag}</span>)}{score>0&&<strong>★ {score.toFixed(1)}</strong>}</div>

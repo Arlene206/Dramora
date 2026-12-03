@@ -1,4 +1,5 @@
 import {asNumber,asRecord,asText,normalizeHomeData,normalizePage,normalizePlayback,normalizeRankItem,normalizeVideoCard,normalizeVideoDetail,type HomeData,type PageResult,type PlaybackInfo,type RankItem,type VideoCard,type VideoCategory,type VideoDetail} from "./types";
+import {recordDiagnostic,sanitizeDiagnosticUrl} from "../diagnostics/store";
 const SOURCE_KEY="dramora.web.apiBase",TOKEN_KEY="dramora.web.token";
 const DEFAULT_API_BASE=import.meta.env.VITE_HG_API_BASE||"https://huangguoai.com";
 const USE_PROXY=import.meta.env.VITE_HG_WEB_PROXY_ENABLED==="true";
@@ -15,9 +16,11 @@ export function setSessionToken(token:string|null):void{if(token&&token.trim())w
 export function getSessionToken():string|null{return window.localStorage.getItem(TOKEN_KEY);}
 export function requiresQueryToken(path:string):boolean{return path.startsWith("/api/account/")||path.startsWith("/api/users/me/")||/^\/api\/videos\/\d+\/(like|collect)(?:\?|$)/.test(path)||/^\/api\/posts\/\d+\/(like|collect)(?:\?|$)/.test(path)||/^\/api\/posts\/\d+\/comments\/\d+\/like(?:\?|$)/.test(path)||/^\/api\/videos\/\d+\/comments\/\d+\/like(?:\?|$)/.test(path)||/^\/api\/users\/\d+\/follow(?:\?|$)/.test(path);}
 export function proxyUrl(target:string,enabled=USE_PROXY):string{return enabled?"/__proxy?url="+encodeURIComponent(target):target;}
-export function mediaUrl(value:string):string{
- const input=value.trim();if(!input||/^(data:|blob:)/i.test(input))return input;
- try{const target=new URL(input,getApiBaseUrl()+"/");if(target.protocol!=="http:"&&target.protocol!=="https:")return input;return proxyUrl(target.toString());}catch{return input;}
+const IMAGE_ORIGIN="https://pic.qnlycc.cn";
+export function mediaUrl(value:string,enabled=USE_PROXY):string{
+ const input=value.trim();if(!input||input.startsWith("data:")||input.startsWith("blob:"))return input;
+ if(input.startsWith("/__proxy?"))return input;
+ try{let target:URL;if(input.startsWith("//"))target=new URL("https:"+input);else if(input.startsWith("https://")||input.startsWith("http://"))target=new URL(input);else{let relative=input;while(relative.startsWith("/"))relative=relative.slice(1);target=new URL(relative,IMAGE_ORIGIN+"/");}if(target.protocol!=="http:"&&target.protocol!=="https:")return input;return proxyUrl(target.toString(),enabled);}catch{return input;}
 }
 export function buildApiTarget(path:string,base=getApiBaseUrl(),token=getSessionToken()):string{
  const url=new URL(path.replace(/^\/+/, ""),normalizeApiBase(base)+"/");
@@ -25,8 +28,13 @@ export function buildApiTarget(path:string,base=getApiBaseUrl(),token=getSession
  return url.toString();
 }
 async function requestData<T>(path:string,options:{method?:string;body?:unknown;signal?:AbortSignal}={}):Promise<T>{
- const response=await fetch(proxyUrl(buildApiTarget(path)),{method:options.method||"GET",headers:{Accept:"application/json",...(options.body===undefined?{}:{"Content-Type":"application/json"})},body:options.body===undefined?undefined:JSON.stringify(options.body),signal:options.signal,credentials:"omit"});
- let envelope:unknown;try{envelope=await response.json();}catch{throw new Error("接口返回格式异常");}
+ const method=options.method||"GET",target=buildApiTarget(path),requestUrl=proxyUrl(target),started=performance.now();
+ let response:Response;
+ try{response=await fetch(requestUrl,{method,headers:{Accept:"application/json",...(options.body===undefined?{}:{"Content-Type":"application/json"})},body:options.body===undefined?undefined:JSON.stringify(options.body),signal:options.signal,credentials:"omit"});}
+ catch(error){recordDiagnostic("error","API",method+" "+path,{url:sanitizeDiagnosticUrl(requestUrl),elapsedMs:Math.round(performance.now()-started),error:error instanceof Error?error.message:String(error)});throw error;}
+ const elapsedMs=Math.round(performance.now()-started),contentType=response.headers.get("content-type")||"";
+ recordDiagnostic(response.ok?"info":"error","API",method+" "+path,{status:response.status,elapsedMs,contentType,url:sanitizeDiagnosticUrl(requestUrl)});
+ let envelope:unknown;try{envelope=await response.json();}catch{recordDiagnostic("error","API","接口响应不是有效 JSON",{status:response.status,contentType});throw new Error("接口返回格式异常（HTTP "+response.status+"）");}
  if(!response.ok)throw new Error(asText(asRecord(envelope).msg,"请求失败（HTTP "+response.status+"）"));
  const raw=asRecord(envelope);if(asNumber(raw.status)!==1)throw new Error(asText(raw.msg,"接口返回失败"));
  return raw.data as T;

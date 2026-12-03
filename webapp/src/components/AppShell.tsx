@@ -1,4 +1,6 @@
-import {useMemo,useState,type FormEvent} from "react";
+import {useEffect,useMemo,useState,type FormEvent} from "react";
+import DebugPanel from "./DebugPanel";
+import {installGlobalDiagnostics,recordDiagnostic} from "../diagnostics/store";
 import {NavLink,Outlet,useLocation,useNavigate} from "react-router-dom";
 import {useQueryClient} from "@tanstack/react-query";
 import {Bookmark,Clapperboard,Compass,Flame,Home,Search,Settings2,X} from "lucide-react";
@@ -9,6 +11,7 @@ export default function AppShell(){
  const location=useLocation(),navigate=useNavigate(),queryClient=useQueryClient();
  const [searchText,setSearchText]=useState(""),[settingsOpen,setSettingsOpen]=useState(false),[draft,setDraft]=useState(getApiBaseUrl()),[error,setError]=useState("");
  const title=useMemo(()=>titleFor(location.pathname),[location.pathname]);
+ useEffect(()=>{const cleanup=installGlobalDiagnostics();recordDiagnostic("info","APP","Dramora Web 已启动",{path:location.pathname,proxyMode:import.meta.env.VITE_HG_WEB_PROXY_ENABLED==="true",apiBase:getApiBaseUrl()});return cleanup;},[]);
  const openSettings=()=>{setDraft(getApiBaseUrl());setSettingsOpen(true);};
  function submitSearch(e:FormEvent){e.preventDefault();if(searchText.trim())navigate("/search?q="+encodeURIComponent(searchText.trim()));}
  function saveSource(e:FormEvent){e.preventDefault();try{setApiBaseUrl(draft);setError("");queryClient.clear();setSettingsOpen(false);}catch(err){setError(err instanceof Error?err.message:"数据源地址无效");}}
@@ -29,5 +32,6 @@ export default function AppShell(){
     {error&&<div className="form-error">{error}</div>}<div className="modal-actions"><button className="button button-quiet" type="button" onClick={()=>setDraft("https://huangguoai.com")}>恢复默认</button><button className="button button-primary" type="submit">保存并刷新</button></div></form>
    <div className="modal-note">当前页面通过 {import.meta.env.VITE_HG_WEB_PROXY_ENABLED==="true"?"N1 同源网关":"浏览器直连"} 访问内容源。</div>
   </section></div>}
+  <DebugPanel/>
  </div>;
 }
