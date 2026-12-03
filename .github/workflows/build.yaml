@@ -42,28 +42,33 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          channel: stable
-          flutter-version: 3.35.1
-          cache: true
-      - run: flutter pub get
-      - name: Build static web
+          node-version: "22"
+      - name: Install Web dependencies
+        working-directory: webapp
+        run: npm install --no-audit --no-fund
+      - name: Typecheck and test independent Web app
+        working-directory: webapp
         run: |
-          flutter build web \
-            --release \
-            --pwa-strategy=none \
-            --no-wasm-dry-run \
-            --base-href="/dramora/" \
-            --dart-define="HG_API_BASE=$HG_API_BASE" \
-            --dart-define="HG_WEB_PREVIEW_ONLY=true"
-          touch build/web/.nojekyll
+          npm run typecheck
+          npm test
+      - name: Build independent React Web app
+        working-directory: webapp
+        env:
+          VITE_HG_API_BASE: ${{ env.HG_API_BASE }}
+          VITE_HG_WEB_PROXY_ENABLED: "false"
+        run: |
+          npm run build -- --base=/dramora/
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: webapp/dist
 
   deploy-pages:
     needs: build-web

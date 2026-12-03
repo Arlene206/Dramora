@@ -13,14 +13,14 @@ export function getApiBaseUrl():string{const saved=window.localStorage.getItem(S
 export function setApiBaseUrl(input:string):string{const base=normalizeApiBase(input);window.localStorage.setItem(SOURCE_KEY,base);return base;}
 export function setSessionToken(token:string|null):void{if(token&&token.trim())window.localStorage.setItem(TOKEN_KEY,token.trim());else window.localStorage.removeItem(TOKEN_KEY);}
 export function getSessionToken():string|null{return window.localStorage.getItem(TOKEN_KEY);}
-export function requiresQueryToken(path:string):boolean{return path.startsWith("/api/account/")||path.startsWith("/api/users/me/")||/^\\/api\\/videos\\/\\d+\\/(like|collect)(?:\\?|$)/.test(path)||/^\\/api\\/posts\\/\\d+\\/(like|collect)(?:\\?|$)/.test(path)||/^\\/api\\/posts\\/\\d+\\/comments\\/\\d+\\/like(?:\\?|$)/.test(path)||/^\\/api\\/videos\\/\\d+\\/comments\\/\\d+\\/like(?:\\?|$)/.test(path)||/^\\/api\\/users\\/\\d+\\/follow(?:\\?|$)/.test(path);}
+export function requiresQueryToken(path:string):boolean{return path.startsWith("/api/account/")||path.startsWith("/api/users/me/")||/^\/api\/videos\/\d+\/(like|collect)(?:\?|$)/.test(path)||/^\/api\/posts\/\d+\/(like|collect)(?:\?|$)/.test(path)||/^\/api\/posts\/\d+\/comments\/\d+\/like(?:\?|$)/.test(path)||/^\/api\/videos\/\d+\/comments\/\d+\/like(?:\?|$)/.test(path)||/^\/api\/users\/\d+\/follow(?:\?|$)/.test(path);}
 export function proxyUrl(target:string,enabled=USE_PROXY):string{return enabled?"/__proxy?url="+encodeURIComponent(target):target;}
 export function mediaUrl(value:string):string{
  const input=value.trim();if(!input||/^(data:|blob:)/i.test(input))return input;
  try{const target=new URL(input,getApiBaseUrl()+"/");if(target.protocol!=="http:"&&target.protocol!=="https:")return input;return proxyUrl(target.toString());}catch{return input;}
 }
 export function buildApiTarget(path:string,base=getApiBaseUrl(),token=getSessionToken()):string{
- const url=new URL(path.replace(/^\\/+ /,"").replace(/^\\/+/, ""),normalizeApiBase(base)+"/");
+ const url=new URL(path.replace(/^\/+/, ""),normalizeApiBase(base)+"/");
  if(token&&requiresQueryToken(path)&&!url.searchParams.has("token"))url.searchParams.set("token",token);
  return url.toString();
 }

@@ -5,7 +5,7 @@
 <h1 align="center">果幕 · Dramora</h1>
 
 <p align="center">
-  <strong>果幕（Dramora）· 黄果短剧第三方 Flutter 客户端</strong><br />
+  <strong>果幕（Dramora）· Android / iOS 原生客户端 + 独立 Web 产品</strong><br />
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 
 ## 关于果幕
 
-果幕是一个面向黄果短剧场景深度优化的**第三方 Flutter 客户端**。项目重点不是把网页塞进 App，而是重新组织黄果短剧的内容发现、沉浸播放、本机续播、离线缓存和数据源切换，让浏览、切换与观看更接近原生应用体验。
+果幕包含两套面向不同设备形态的独立客户端：Android / iOS 使用 Flutter 原生应用；浏览器使用 React + TypeScript 构建独立 Web 产品。两端共享黄果 API 契约与内容业务规则，但不共享页面结构、导航和交互实现。Web 以桌面浏览器为主要目标，同时响应式适配平板与手机。
 
 界面、业务层、数据源管理和播放器均为本项目实现。所有内容均来自用户选择的第三方站点，果幕不提供、不存储、不分发任何音视频内容。
 
@@ -37,7 +37,7 @@
 
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
-| Web 预览 | [dearlicy.github.io/dramora](https://dearlicy.github.io/dramora/) | GitHub Pages 只展示界面，不提供播放 |
+| Web 版 | [dearlicy.github.io/dramora](https://dearlicy.github.io/dramora/) | 独立 React Web 产品，直接访问所选内容源 |
 | 最新版本 | [GitHub Releases](https://github.com/DearLicy/dramora/releases) | APK 与未签名 IPA |
 | GitHub Actions | [Build Dramora](https://github.com/DearLicy/dramora/actions/workflows/build.yaml) | 自动校验、构建与发布 |
 
@@ -104,7 +104,7 @@
 - 多数据源管理、自动发现、测速排序与故障回退
 - GitHub Actions 每 4 小时同步官方最新地址，通过内容接口验证后才更新清单；设备仍按自己的网络测速选择
 - 版本化内容缓存、启动预热和切换数据源无白屏
-- Web、Android、iOS 多端构建
+- 独立 React Web、Flutter Android / iOS 分别构建
 
 ## 产品原则
 
@@ -136,7 +136,7 @@ flowchart LR
     Media --> Source
 ```
 
-原生客户端与 Web 预览都直接请求当前数据源的真实接口，不依赖业务服务端或临时 CORS 隧道：
+Android / iOS 使用 Flutter API 客户端；独立 Web 使用自己的 TypeScript API 客户端。两端请求相同的真实内容接口。Pages 使用浏览器直连模式；N1 部署则通过 Go 网关的同源 `/__proxy` 代理 API、图片与媒体流：
 
 ```text
 GET  /api/home
@@ -152,8 +152,10 @@ POST /api/videos/{id}/episodes/{ep}/playback
 
 | 层 | 技术 |
 | --- | --- |
-| UI | Flutter 3.35.1 / Material 3 / 响应式布局 |
-| 状态管理 | Provider / ChangeNotifier |
+| Native UI | Flutter 3.35.1 / Material 3（Android、iOS） |
+| Web UI | React 19 / TypeScript / Vite / 响应式桌面布局 |
+| Native 状态管理 | Provider / ChangeNotifier |
+| Web 数据状态 | TanStack Query / React Router |
 | 网络 | Dio / 直接站点 API / 持久化缓存 |
 | 播放 | video_player / HLS / 邻近集预取 |
 | 存储 | SharedPreferences / Web Cache API / 原生缓存 |
@@ -210,7 +212,11 @@ flutter run --dart-define=HG_API_BASE=https://huangguoai.com
 ### 本地构建 Web
 
 ```bash
-./tool/build_web.sh
+cd webapp
+npm install
+npm run typecheck
+npm test
+npm run build
 ```
 
 ### 本地构建 macOS IPA
@@ -230,6 +236,7 @@ build/ios/ipa/Dramora-<version>-unsigned.ipa
 ## 目录结构
 
 ```text
+webapp/            # 独立 React + TypeScript Web 应用
 lib/
 ├── main.dart
 └── hg/
@@ -249,7 +256,7 @@ lib/
 - 内容请求、账号请求和播放请求均从用户设备直接发往当前选择的数据源。
 - 播放历史、追剧进度、主题、数据源和缓存保存在本机。
 - 项目仓库不包含用户账号、Cookie、签名证书或私有密钥。
-- Web 预览直接访问站点允许 CORS 的公开接口；GitHub Pages 预览只展示界面，不加载视频，也不提供播放能力。原生安装包与 Web 预览都不依赖独立中转服务。
+- Web 预览直接访问站点允许 CORS 的公开接口；GitHub Pages 预览只展示界面，不加载视频，也不提供播放能力。原生安装包直接请求所选数据源。GitHub Pages 使用浏览器直连；N1 Web 部署使用同源 Go 媒体代理，避免浏览器跨域限制，并由网关负责媒体 Range 与 HLS 子资源转发。
 
 ## 路线图
 
