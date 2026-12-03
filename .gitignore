@@ -35,6 +35,10 @@
 /build/
 
 # Web related
+**/node_modules/
+/webapp/dist/
+/webapp/.env
+/webapp/.env.*.local
 
 # Symbolication related
 app.*.symbols

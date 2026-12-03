@@ -121,19 +121,21 @@
 
 ```mermaid
 flowchart LR
-    UI[Flutter UI<br/>Pages & Widgets]
-    State[Controllers<br/>Auth / Theme / Source]
-    API[HgApi<br/>Direct site API]
-    Cache[Persistent Cache<br/>SharedPreferences]
-    Media[HLS Media Cache<br/>video_player / hls.js]
-    Source[User-selected<br/>Huangguo Source]
+    Native[Flutter Android / iOS]
+    Web[React Web App]
+    NativeState[Provider / ChangeNotifier]
+    WebState[React Router / TanStack Query]
+    NativeAPI[Flutter HgApi]
+    WebAPI[TypeScript API Client]
+    Gateway[Go Same-origin Proxy]
+    Source[User-selected Huangguo API]
+    Player[HTMLVideoElement / hls.js]
 
-    UI --> State
-    State --> API
-    API --> Cache
-    API --> Source
-    UI --> Media
-    Media --> Source
+    Native --> NativeState --> NativeAPI --> Source
+    Web --> WebState --> WebAPI
+    WebAPI --> Source
+    WebAPI --> Gateway --> Source
+    Web --> Player --> Gateway
 ```
 
 Android / iOS 使用 Flutter API 客户端；独立 Web 使用自己的 TypeScript API 客户端。两端请求相同的真实内容接口。Pages 使用浏览器直连模式；N1 部署则通过 Go 网关的同源 `/__proxy` 代理 API、图片与媒体流：
@@ -193,7 +195,7 @@ flutter run --dart-define=HG_API_BASE=https://huangguoai.com
 每次推送 `main` 或手动运行 **Build Dramora**，流水线会执行：
 
 - `flutter analyze` 与 `flutter test`
-- Web Release 构建并部署 GitHub Pages
+- Web TypeScript 类型检查、单元测试、React Release 构建并部署 GitHub Pages
 - Android Release APK 构建
 - macOS runner 构建未签名 IPA
 - 创建或更新对应版本 GitHub Release，并上传 APK 与 IPA
@@ -256,7 +258,7 @@ lib/
 - 内容请求、账号请求和播放请求均从用户设备直接发往当前选择的数据源。
 - 播放历史、追剧进度、主题、数据源和缓存保存在本机。
 - 项目仓库不包含用户账号、Cookie、签名证书或私有密钥。
-- Web 预览直接访问站点允许 CORS 的公开接口；GitHub Pages 预览只展示界面，不加载视频，也不提供播放能力。原生安装包直接请求所选数据源。GitHub Pages 使用浏览器直连；N1 Web 部署使用同源 Go 媒体代理，避免浏览器跨域限制，并由网关负责媒体 Range 与 HLS 子资源转发。
+- 原生安装包直接请求所选数据源。GitHub Pages Web 使用浏览器直连模式；N1 Web 部署通过同源 Go `/__proxy` 代理 API、图片和媒体流，由网关负责媒体 Range 与 HLS 子资源转发。
 
 ## 路线图
 

@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: guomu-main
+  group: dramora-main-web-native
   cancel-in-progress: false
 
 env:
