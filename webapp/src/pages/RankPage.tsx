@@ -11,6 +11,6 @@ export default function RankPage(){
   <div className="rank-switcher">{tabs.map(({key,label,icon:Icon})=><button key={key} className={kind===key?"rank-switch active":"rank-switch"} type="button" onClick={()=>setKind(key)}><Icon size={18}/><span>{label}</span></button>)}</div>
   <div className="rank-context"><strong>{active.caption}</strong><span>{query.data?.length?"TOP "+query.data.length:"排行榜"}</span></div>
   {query.isError&&<div className="inline-error">{query.error.message}</div>}
-  <div className="video-grid rank-grid">{query.isLoading?Array.from({length:12}).map((_,i)=><div className="poster-skeleton" key={i}/>):query.data?.map(item=><VideoCard key={item.id} video={item} rank={item.rank||undefined}/>)}</div>}
+  <div className="video-grid rank-grid">{query.isLoading?Array.from({length:12}).map((_,i)=><div className="poster-skeleton" key={i}/>):query.data?.map(item=><VideoCard key={item.id} video={item} rank={item.rank||undefined}/>)}</div>
   {!query.isLoading&&!query.data?.length&&<div className="empty-state">当前榜单暂无数据</div>}</div>;
 }
