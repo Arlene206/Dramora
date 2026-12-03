@@ -35,7 +35,7 @@ class HgAuthor {
     return HgAuthor(
       id: asInt(json['id'] ?? json['user_id']),
       name: asText(json['name'] ?? json['nickname'] ?? json['username']),
-      avatar: asText(json['avatar']),
+      avatar: resolveHgMediaUrl(asText(json['avatar'])),
       followers: asInt(json['followers'] ?? json['follower_count']),
       isFollowing: asBool(json['is_following'] ?? json['following']),
     );
@@ -682,7 +682,7 @@ class HgRankItem {
       rank: asInt(json['rank']),
       videoId: asInt(json['video_id'] ?? json['id']),
       title: asText(json['title']),
-      cover: asText(json['cover']),
+      cover: resolveHgMediaUrl(asText(json['cover'])),
       tags: asStringList(json['tags']),
       score: asDouble(json['score']),
       categoryName: asText(json['cate_name']),
@@ -807,7 +807,7 @@ class HgComment {
       id: asInt(json['id']),
       userId: asInt(json['user_id']),
       nickname: asText(json['nickname'], fallback: '匿名用户'),
-      avatar: asText(json['avatar']),
+      avatar: resolveHgMediaUrl(asText(json['avatar'])),
       avatarColor: asText(json['avatar_color'], fallback: '#FF6B3D'),
       text: asText(json['text'] ?? json['content']),
       time: asText(json['time'] ?? json['created_at']),
@@ -886,7 +886,7 @@ class HgUser {
       id: asInt(json['id']),
       username: asText(json['username']),
       nickname: asText(json['nickname'], fallback: asText(json['username'])),
-      avatar: asText(json['avatar']),
+      avatar: resolveHgMediaUrl(asText(json['avatar'])),
       avatarColor: asText(json['avatar_color'], fallback: '#FF6B3D'),
       sign: asText(json['sign'] ?? json['desc']),
       counts: rawCounts.map((key, value) => MapEntry(key, asInt(value))),
@@ -1020,7 +1020,7 @@ class HgPost {
     return HgPost(
       id: asInt(json['id']),
       title: asText(json['title'], fallback: '黄果吃瓜'),
-      cover: asText(json['cover']),
+      cover: resolveHgMediaUrl(asText(json['cover'])),
       description: asText(json['desc'] ?? json['description']),
       tags: asStringList(json['tags']),
       hot: asInt(json['hot']),
@@ -1061,7 +1061,7 @@ class HgPostDetail {
     return HgPostDetail(
       post: HgPost.fromJson(json),
       content: asText(json['content']),
-      videoUrl: asText(json['video_url']),
+      videoUrl: resolveHgMediaUrl(asText(json['video_url'])),
       author: authorJson.isEmpty ? null : HgAuthor.fromJson(authorJson),
       likeCount: asInt(counts['like']),
       collectCount: asInt(counts['collect']),
@@ -1114,7 +1114,7 @@ class HgTopic {
       id: asInt(json['id']),
       title: asText(json['title']),
       slug: asText(json['slug']),
-      cover: asText(json['cover']),
+      cover: resolveHgMediaUrl(asText(json['cover'])),
       intro: asText(json['intro']),
       videoCount: asInt(json['video_count']),
       faq: rawFaq is List
@@ -1180,7 +1180,7 @@ class HgPostPlayback {
       videoUrls: rawVideos is List
           ? rawVideos
                 .whereType<Map>()
-                .map((item) => asText(item['url']))
+                .map((item) => resolveHgMediaUrl(asText(item['url'])))
                 .where((url) => url.isNotEmpty)
                 .toList(growable: false)
           : const [],
@@ -1223,7 +1223,7 @@ class HgPlaylistItem {
       id: asInt(json['id']),
       videoId: json['video_id'] == null ? null : asInt(json['video_id']),
       title: asText(json['title']),
-      cover: asText(json['cover']),
+      cover: resolveHgMediaUrl(asText(json['cover'])),
       lastEpisode: asInt(json['last_ep']),
       totalEpisodes: asInt(json['total_ep']),
       positionMs: asInt(json['position_ms'] ?? json['position']),
