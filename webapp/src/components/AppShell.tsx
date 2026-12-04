@@ -22,7 +22,7 @@ export default function AppShell(){
    <div className="sidebar-bottom"><div className="source-status"><span className="status-dot"/>内容源已配置</div><div className="sidebar-footnote">果幕 · 为大屏而看</div><button className="settings-link" type="button" onClick={openSettings}><Settings2 size={17}/>数据源设置</button></div>
   </aside>
   <div className="main-column"><header className="topbar"><div className="topbar-context"><span className="eyebrow">DRAMORA / WEB</span><strong>{title}</strong></div>
-   <nav className="mobile-nav" aria-label="主导航">{nav.map(({to,label,end})=><NavLink key={to} to={to} end={end}>{label}</NavLink>)}</nav>
+   <nav className="mobile-nav" aria-label="主导航">{nav.map(({to,label,end})=><NavLink key={to} to={to} end={end}>{label}</NavLink>)}<NavLink to="/my-tags">我的标签</NavLink></nav>
    <form className="global-search" onSubmit={submitSearch} role="search"><Search size={18}/><input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="搜索剧名、题材或关键词" aria-label="搜索短剧"/><kbd>↵</kbd></form>
    <button className="icon-button source-button" type="button" onClick={openSettings} aria-label="数据源设置"><Settings2 size={19}/></button>
   </header><main className="page-content"><Outlet/></main><footer className="site-footer"><span>DRAMORA</span><span>内容由当前选择的黄果数据源提供</span></footer></div>
