@@ -3,10 +3,10 @@ import DebugPanel from "./DebugPanel";
 import {installGlobalDiagnostics,recordDiagnostic} from "../diagnostics/store";
 import {NavLink,Outlet,useLocation,useNavigate} from "react-router-dom";
 import {useQueryClient} from "@tanstack/react-query";
-import {Bookmark,Clapperboard,Compass,Flame,Home,Search,Settings2,X} from "lucide-react";
+import {Clapperboard,Compass,Flame,Home,Search,Settings2,Tags,X} from "lucide-react";
 import {getApiBaseUrl,setApiBaseUrl} from "../api/client";
 const nav=[{to:"/",label:"首页",icon:Home,end:true},{to:"/discover",label:"发现短剧",icon:Compass},{to:"/ranking",label:"热度榜单",icon:Flame},{to:"/search",label:"搜索作品",icon:Search}];
-function titleFor(path:string):string{if(path.startsWith("/video/"))return "作品详情";if(path.startsWith("/watch/"))return "正在播放";if(path.startsWith("/discover"))return "发现短剧";if(path.startsWith("/ranking"))return "人气榜单";if(path.startsWith("/search"))return "搜索";return "为今晚，挑一部好剧";}
+function titleFor(path:string):string{if(path.startsWith("/video/"))return "作品详情";if(path.startsWith("/watch/"))return "正在播放";if(path.startsWith("/discover"))return "发现短剧";if(path.startsWith("/ranking"))return "人气榜单";if(path.startsWith("/search"))return "搜索";if(path.startsWith("/my-tags"))return "我的标签片单";return "为今晚，挑一部好剧";}
 export default function AppShell(){
  const location=useLocation(),navigate=useNavigate(),queryClient=useQueryClient();
  const [searchText,setSearchText]=useState(""),[settingsOpen,setSettingsOpen]=useState(false),[draft,setDraft]=useState(getApiBaseUrl()),[error,setError]=useState("");
@@ -18,7 +18,7 @@ export default function AppShell(){
  return <div className="site-shell">
   <aside className="sidebar"><NavLink to="/" className="brand-lockup" aria-label="果幕首页"><span className="brand-mark"><Clapperboard size={22}/></span><span className="brand-copy"><strong>果幕</strong><small>DRAMORA</small></span></NavLink>
    <div className="nav-caption">发现内容</div><nav className="side-nav" aria-label="主导航">{nav.map(({to,label,icon:Icon,end})=><NavLink key={to} to={to} end={end} className={({isActive})=>"nav-link"+(isActive?" active":"")}><Icon size={19}/><span>{label}</span>{to==="/ranking"&&<span className="nav-hot-dot"/>}</NavLink>)}</nav>
-   <div className="sidebar-divider"/><div className="nav-caption">你的片单</div><button className="nav-link nav-button" type="button" onClick={()=>navigate("/search")}><Bookmark size={19}/><span>稍后再看</span></button>
+   <div className="sidebar-divider"/><div className="nav-caption">你的片单</div><button className="nav-link nav-button" type="button" onClick={()=>navigate("/my-tags")}><Tags size={19}/><span>我的标签片单</span></button>
    <div className="sidebar-bottom"><div className="source-status"><span className="status-dot"/>内容源已配置</div><div className="sidebar-footnote">果幕 · 为大屏而看</div><button className="settings-link" type="button" onClick={openSettings}><Settings2 size={17}/>数据源设置</button></div>
   </aside>
   <div className="main-column"><header className="topbar"><div className="topbar-context"><span className="eyebrow">DRAMORA / WEB</span><strong>{title}</strong></div>

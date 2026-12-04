@@ -3,6 +3,7 @@ import {ArrowLeft,Bookmark,Play,Star} from "lucide-react";
 import {Link,useNavigate,useParams} from "react-router-dom";
 import {getVideo,mediaUrl} from "../api/client";
 import {useImageRetry} from "../components/useImageRetry";
+import VideoTagControl from "../components/VideoTagControl";
 export default function VideoDetailPage(){
  const {id=""}=useParams(),videoId=Number(id),navigate=useNavigate();
  const query=useQuery({queryKey:["video",videoId],queryFn:({signal})=>getVideo(videoId,signal),enabled:Number.isInteger(videoId)&&videoId>0});
@@ -16,7 +17,7 @@ export default function VideoDetailPage(){
     <div className="detail-kicker"><span>DRAMORA ORIGINALS</span>{video.isFinished?"已完结":"连载中"}</div><h1>{video.title}</h1>
     <div className="detail-stats">{video.score>0&&<span><Star size={15} fill="currentColor"/> {video.score.toFixed(1)}</span>}<span>{video.totalEpisodes||video.episodeCount||video.episodes.length} 集</span>{video.isOriginal&&<span>原创作品</span>}</div>
     <p className="detail-description">{video.description||"暂无作品简介。"}</p><div className="detail-tags">{video.tags.map(tag=><span key={tag}>{tag}</span>)}</div>
-    <div className="detail-actions"><button className="button button-primary" type="button" onClick={()=>navigate("/watch/"+video.id+"/"+first)}><Play size={17} fill="currentColor"/> 立即播放</button><span className="detail-meta-note"><Bookmark size={16}/> {video.collectCount.toLocaleString()} 人收藏</span></div>
+    <div className="detail-actions"><button className="button button-primary" type="button" onClick={()=>navigate("/watch/"+video.id+"/"+first)}><Play size={17} fill="currentColor"/> 立即播放</button><VideoTagControl video={video} className="detail-video-tag-control"/><span className="detail-meta-note"><Bookmark size={16}/> {video.collectCount.toLocaleString()} 人收藏</span></div>
     {video.authorName&&<div className="detail-author">作者 · {video.authorName}</div>}
    </div></section>
   <section className="episode-section"><div className="section-heading"><div><span className="eyebrow">CHOOSE AN EPISODE</span><h2>选集播放</h2><p>共 {video.episodes.length||video.totalEpisodes} 集 · 选择任意一集开始观看</p></div></div>

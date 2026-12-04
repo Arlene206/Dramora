@@ -57,8 +57,8 @@ export async function getRanks(kind:"hot"|"recommend"|"potential",signal?:AbortS
 export async function getHotSearchWords(signal?:AbortSignal):Promise<string[]>{
  const data=asRecord(await requestData("/api/search/hot",{signal}));return Array.isArray(data.items)?data.items.map(item=>asText(asRecord(item).word??asRecord(item).name)).filter(Boolean):[];
 }
-export async function searchVideos(keyword:string,page=1,signal?:AbortSignal):Promise<PageResult<VideoCard>>{
- const p=new URLSearchParams({q:keyword.trim(),page:String(page),size:"24"});
+export async function searchVideos(keyword:string,page=1,signal?:AbortSignal,sort=""):Promise<PageResult<VideoCard>>{
+ const p=new URLSearchParams({q:keyword.trim(),page:String(page),size:"24"});if(sort&&sort!=="relevance")p.set("sort",sort);
  return normalizePage(await requestData("/api/search?"+p.toString(),{signal}),normalizeVideoCard);
 }
 export async function getVideo(id:number,signal?:AbortSignal):Promise<VideoDetail>{

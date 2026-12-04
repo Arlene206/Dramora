@@ -4,7 +4,7 @@ import {getCategoryVideos,getVideoCategories,getVideos} from "../api/client";
 import VideoGrid from "../components/VideoGrid";
 import Pagination from "../components/Pagination";
 
-const filters=[{value:"hot",label:"正在热播"},{value:"new",label:"最近上新"},{value:"",label:"全部作品"}];
+const filters=[{value:"hot",label:"正在热播"},{value:"new",label:"最近上新"},{value:"score",label:"评分最高"},{value:"",label:"全部作品"}];
 
 export default function DiscoverPage(){
   const [params,setParams]=useSearchParams();
