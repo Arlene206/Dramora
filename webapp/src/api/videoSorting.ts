@@ -8,7 +8,7 @@ export function sortSearchResults(videos:VideoCard[],sort:SearchSort):VideoCard[
   if(sort==="relevance")return [...videos];
   const metric=(video:VideoCard):number=>{
     if(sort==="score")return video.score;
-    if(sort==="new")return timestamp(video.createdAt);
+    if(sort==="new")return timestamp(video.updatedAt||video.createdAt);
     return video.hot;
   };
   return videos.map((video,index)=>({video,index})).sort((a,b)=>{

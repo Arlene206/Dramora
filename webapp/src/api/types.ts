@@ -1,4 +1,4 @@
-export type VideoCard={id:number;title:string;cover:string;description:string;tags:string[];score:number;episodeCount:number;totalEpisodes:number;isFinished:boolean;isOriginal:boolean;isHot:boolean;badge:string;hot:number;likeCount:number;collectCount:number;commentCount:number;createdAt:string};
+export type VideoCard={id:number;title:string;cover:string;description:string;tags:string[];score:number;episodeCount:number;totalEpisodes:number;isFinished:boolean;isOriginal:boolean;isHot:boolean;badge:string;hot:number;likeCount:number;collectCount:number;commentCount:number;createdAt:string;updatedAt?:string};
 export type HomeBanner={id:number;videoId:number;title:string;image:string;description:string;score:number;episodeLabel:string;tags:string[]};
 export type CategoryRail={id:number;name:string;videos:VideoCard[]};
 export type HomeData={banners:HomeBanner[];featured:VideoCard[];latest:VideoCard[];categoryRails:CategoryRail[]};
@@ -16,7 +16,7 @@ export function asBoolean(value:unknown):boolean{return value===true||value===1|
 export function asStringList(value:unknown):string[]{return Array.isArray(value)?value.map(x=>asText(x)).filter(Boolean):[];}
 export function normalizeVideoCard(value:unknown):VideoCard{
  const raw=asRecord(value),counts=asRecord(raw.counts),badge=asText(raw.badge);
- return {id:asNumber(raw.id??raw.video_id),title:asText(raw.title,"未命名作品"),cover:asText(raw.cover??raw.image),description:asText(raw.description??raw.desc),tags:asStringList(raw.tags),score:asNumber(raw.score),episodeCount:asNumber(raw.episode_count),totalEpisodes:asNumber(raw.total_episodes),isFinished:asBoolean(raw.is_finished),isOriginal:asBoolean(raw.is_original)||badge.includes("原创"),isHot:asBoolean(raw.is_hot)||badge.includes("热播"),badge,hot:asNumber(raw.hot??counts.hot),likeCount:asNumber(raw.like_count??counts.like),collectCount:asNumber(raw.collect_count??counts.collect),commentCount:asNumber(raw.comment_count??counts.comment),createdAt:asText(raw.created_at)};
+ return {id:asNumber(raw.id??raw.video_id),title:asText(raw.title,"未命名作品"),cover:asText(raw.cover??raw.image),description:asText(raw.description??raw.desc),tags:asStringList(raw.tags),score:asNumber(raw.score),episodeCount:asNumber(raw.episode_count),totalEpisodes:asNumber(raw.total_episodes),isFinished:asBoolean(raw.is_finished),isOriginal:asBoolean(raw.is_original)||badge.includes("原创"),isHot:asBoolean(raw.is_hot)||badge.includes("热播"),badge,hot:asNumber(raw.hot??counts.hot),likeCount:asNumber(raw.like_count??counts.like),collectCount:asNumber(raw.collect_count??counts.collect),commentCount:asNumber(raw.comment_count??counts.comment),createdAt:asText(raw.created_at),updatedAt:asText(raw.updated_at??raw.update_time??raw.created_at)};
 }
 export function normalizeVideoDetail(value:unknown):VideoDetail{
  const raw=asRecord(value),card=normalizeVideoCard(raw),author=asRecord(raw.author),counts=asRecord(raw.counts),interaction=asRecord(raw.interaction);

@@ -9,5 +9,9 @@ describe("search result sorting",()=>{
   it("preserves relevance order by default",()=>expect(sortSearchResults(items,"relevance").map(item=>item.id)).toEqual([1,2,3]));
   it("ranks by rating from high to low",()=>expect(sortSearchResults(items,"score").map(item=>item.id)).toEqual([2,1,3]));
   it("ranks newest updates first",()=>expect(sortSearchResults(items,"new").map(item=>item.id)).toEqual([3,1,2]));
+  it("prefers the explicit update timestamp over the creation timestamp",()=>{
+    const updated=[{...items[0],updatedAt:"2026-01-01"},{...items[1],updatedAt:"2026-06-01"}];
+    expect(sortSearchResults(updated,"new").map(item=>item.id)).toEqual([2,1]);
+  });
   it("ranks by popularity from high to low",()=>expect(sortSearchResults(items,"hot").map(item=>item.id)).toEqual([3,1,2]));
 });
